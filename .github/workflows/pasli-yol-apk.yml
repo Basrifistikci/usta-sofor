@@ -1,0 +1,44 @@
+name: Pasli Yol APK
+on:
+  push:
+    branches: [pasli-yol]
+    paths:
+      - 'pasli-yol/**'
+      - '.github/workflows/pasli-yol-apk.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Three.js indir
+        run: |
+          curl -fsSL -o pasli-yol/web/three.min.js https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js \
+            || { npm pack three@0.128.0 && tar -xzf three-0.128.0.tgz && cp package/build/three.min.js pasli-yol/web/three.min.js; }
+          test -s pasli-yol/web/three.min.js
+      - name: Oyunu tek dosyaya birlestir
+        run: python3 pasli-yol/tools/inline.py pasli-yol/web pasli-yol/android/app/src/main/assets/index.html
+      - name: APK derle (debug imzali, kurulabilir)
+        working-directory: pasli-yol/android
+        run: gradle --no-daemon assembleDebug
+      - name: APK adini duzenle
+        run: cp pasli-yol/android/app/build/outputs/apk/debug/app-debug.apk pasli-yol.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pasli-yol-apk
+          path: pasli-yol.apk
+      - name: Surum olarak yayinla (indirme linki)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete pasli-yol-test -y --cleanup-tag || true
+          gh release create pasli-yol-test pasli-yol.apk --title "Pasli Yol test APK" --notes "Telefona indirip kur: pasli-yol.apk (derleme ${{ github.sha }})" --prerelease --target ${{ github.sha }}

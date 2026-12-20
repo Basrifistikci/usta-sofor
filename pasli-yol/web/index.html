@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Paslı Yol</title>
+<meta name="claude:search" content="Paslı Yol is a 3D open-world post-apocalyptic road-trip survival driving game. You start with a junk car, scavenge parts, repair it, then drive across a procedurally generated desert, forest and snow world, fight zombies, trade at outposts and upgrade or unlock vehicles. Touch controls for phones and keyboard controls for PC. Similar to open-world driving survival sandboxes.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Bungee&display=swap">
+<style>
+:root{--acc:#ff9a2e;--rust:#c2552b;--bg:#0d0f12;--pn:rgba(14,16,20,.86);--ln:rgba(255,154,46,.45);--ok:#6fd36f;--bad:#ff5a4a;--u:1vmin}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'Rajdhani',system-ui,sans-serif;color:#f2ece4;touch-action:none;overscroll-behavior:none}
+#game{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;background:#1a1410}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#look{position:absolute;inset:0;touch-action:none}
+.hidden{display:none!important}
+button{font-family:inherit;color:inherit;border:0;cursor:pointer}
+/* HUD */
+#hud{position:absolute;inset:0;pointer-events:none}
+#vitals{position:absolute;left:2vmin;top:2vmin;width:25vmin}
+.vb{display:flex;align-items:center;gap:1vmin;margin-bottom:.8vmin;font-size:2.6vmin}
+.vb span{width:3.2vmin;text-align:center;filter:drop-shadow(0 0 2px #000)}
+.vb div{flex:1;height:1.8vmin;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.18);border-radius:1vmin;overflow:hidden}
+.vb i{display:block;height:100%;width:100%;border-radius:1vmin;transition:width .2s}
+.hp i{background:linear-gradient(90deg,#c93a2d,#ff6b57)}.food i{background:linear-gradient(90deg,#b8742a,#ffb049)}
+.water i{background:linear-gradient(90deg,#2b74b8,#5cc2ff)}.sta i{background:linear-gradient(90deg,#7a9a2b,#cfe86a)}
+#obj{position:absolute;left:2vmin;top:16vmin;max-width:34vmin;background:rgba(0,0,0,.45);border-left:.5vmin solid var(--acc);padding:1vmin 1.6vmin;border-radius:0 1vmin 1vmin 0}
+#objT{font-size:2.5vmin;font-weight:600;line-height:1.15}#objD{font-size:2.3vmin;color:var(--acc);margin-top:.4vmin}
+#wp{display:inline-block;transition:transform .1s}
+#tr{position:absolute;right:2vmin;top:2vmin;width:24vmin;text-align:right}
+#mini{width:24vmin;height:24vmin;border-radius:50%;border:.5vmin solid var(--ln);background:#111;box-shadow:0 0 2vmin #000a}
+#clock{font-size:2.8vmin;font-weight:700;margin-top:.6vmin;text-shadow:0 0 4px #000}
+#scrapTxt{font-size:2.8vmin;color:var(--acc);font-weight:700;text-shadow:0 0 4px #000}
+#ammoTxt{font-size:2.5vmin;text-shadow:0 0 4px #000}
+#speedo{position:absolute;left:50%;bottom:2vmin;transform:translateX(-50%);text-align:center;width:30vmin}
+#spd{font-family:'Bungee','Impact',sans-serif;font-size:8vmin;line-height:1;text-shadow:0 0 8px #000,0 .4vmin 0 #000}
+#spdU{font-size:2.4vmin;opacity:.8;margin-top:-.4vmin}
+#gaugeRow{display:flex;gap:1.2vmin;justify-content:center;margin-top:.8vmin}
+.gb{flex:1;height:1.7vmin;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.2);border-radius:1vmin;overflow:hidden;position:relative}
+.gb i{display:block;height:100%;width:100%}.gb.fuel i{background:linear-gradient(90deg,#d77b15,#ffc24d)}.gb.car i{background:linear-gradient(90deg,#4aa84a,#a6e36a)}
+#gaugeLbl{display:flex;justify-content:space-between;font-size:2vmin;opacity:.85;margin-top:.2vmin}
+#dot{position:absolute;left:50%;top:50%;width:.9vmin;height:.9vmin;margin:-.45vmin;border-radius:50%;background:#fff;opacity:.55;box-shadow:0 0 3px #000}
+#dot.on{background:var(--acc);opacity:1;width:1.4vmin;height:1.4vmin;margin:-.7vmin}
+#toasts{position:absolute;left:50%;top:9vmin;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.8vmin;width:70vmin}
+.toast{background:rgba(10,10,12,.82);border:1px solid var(--ln);padding:.8vmin 2vmin;border-radius:2vmin;font-size:2.6vmin;font-weight:600;animation:tin .25s ease-out;text-align:center}
+.toast.good{border-color:#6fd36f}.toast.bad{border-color:var(--bad)}.toast.ach{border-color:#ffd24d;background:rgba(40,28,6,.9)}
+@keyframes tin{from{opacity:0;transform:translateY(-1.5vmin)}to{opacity:1;transform:none}}
+#hint{position:absolute;left:50%;bottom:16vmin;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:.8vmin 2vmin;border-radius:2vmin;font-size:2.6vmin;font-weight:600;text-align:center;max-width:70vmin}
+#dmg{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(190,20,10,.75));opacity:0;transition:opacity .25s;pointer-events:none}
+#night{position:absolute;inset:0;pointer-events:none;background:#000;opacity:0}
+/* Touch controls */
+#touch{position:absolute;inset:0;pointer-events:none}
+#touch>*{pointer-events:auto;touch-action:none}
+.cb{background:rgba(20,22,26,.55);border:.45vmin solid rgba(255,255,255,.35);color:#fff;border-radius:50%;font-weight:700;font-size:2.6vmin;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;backdrop-filter:blur(2px)}
+.cb.on,.cb:active{background:rgba(255,154,46,.55);border-color:#fff}
+#wheelBox{position:absolute;left:3vmin;bottom:3vmin;width:32vmin;height:32vmin}
+#wheel{position:absolute;left:3vmin;top:3vmin;width:26vmin;height:26vmin;border-radius:50%;border:2.2vmin solid rgba(230,220,200,.75);background:radial-gradient(circle,rgba(30,30,34,.6) 22%,rgba(0,0,0,.25) 23%);transition:transform .08s linear}
+#wheel::before{content:"";position:absolute;left:50%;top:-1vmin;width:3vmin;height:8vmin;margin-left:-1.5vmin;background:var(--rust);border-radius:1vmin}
+#wheel::after{content:"";position:absolute;left:2vmin;right:2vmin;top:50%;height:2.2vmin;margin-top:-1.1vmin;background:rgba(230,220,200,.75);border-radius:1vmin}
+#arrows{position:absolute;left:3vmin;bottom:3vmin;display:flex;gap:3vmin}
+#arrows .cb{width:17vmin;height:17vmin;border-radius:3vmin;font-size:6vmin}
+#pedals{position:absolute;right:3vmin;bottom:3vmin;display:flex;gap:2.5vmin;align-items:flex-end}
+#bGas{width:20vmin;height:26vmin;border-radius:4vmin;background:rgba(40,120,50,.55);border-color:#9be39b}
+#bBrake{width:17vmin;height:20vmin;border-radius:4vmin;background:rgba(140,40,30,.55);border-color:#ff9d90}
+#bHand{position:absolute;right:3vmin;bottom:32vmin;width:13vmin;height:13vmin;font-size:2.1vmin}
+#stick{position:absolute;left:4vmin;bottom:4vmin;width:30vmin;height:30vmin;border-radius:50%;border:.5vmin solid rgba(255,255,255,.3);background:rgba(20,22,26,.35)}
+#stickKnob{position:absolute;left:50%;top:50%;width:13vmin;height:13vmin;margin:-6.5vmin;border-radius:50%;background:rgba(255,154,46,.55);border:.5vmin solid #fff}
+#ftBtns{position:absolute;right:3vmin;bottom:3vmin;width:46vmin;height:36vmin}
+#bFire{position:absolute;right:2vmin;bottom:2vmin;width:21vmin;height:21vmin;background:rgba(160,40,30,.6);border-color:#ff9d90;font-size:3vmin}
+#bJump{position:absolute;right:25vmin;bottom:3vmin;width:14vmin;height:14vmin}
+#bRun{position:absolute;right:6vmin;bottom:25vmin;width:14vmin;height:14vmin;font-size:2.2vmin}
+#bExit{position:absolute;right:52vmin;bottom:23vmin;width:13vmin;height:13vmin;font-size:2.6vmin}
+#bAct{position:absolute;right:30vmin;bottom:23vmin;width:18vmin;height:18vmin;font-size:3vmin;background:rgba(255,154,46,.55);border-color:#fff;animation:pulse 1.1s infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+#topBtns{position:absolute;right:28vmin;top:2vmin;display:flex;gap:1.4vmin}
+#topBtns .cb{width:8.5vmin;height:8.5vmin;font-size:4vmin}
+.mode-foot .drv,.mode-drive .ft{display:none!important}
+#game.nopad #touch{display:none}
+/* Screens */
+#modal{position:absolute;inset:0;background:rgba(5,5,8,.62);display:flex;align-items:center;justify-content:center;z-index:20;touch-action:pan-y}
+#modal.menu{background:linear-gradient(180deg,rgba(10,8,6,.15),rgba(10,8,6,.78))}
+#panel{background:var(--pn);border:1px solid var(--ln);border-radius:2vmin;padding:2.4vmin 3vmin;max-width:94vw;max-height:92vh;max-height:92dvh;overflow:auto;min-width:46vmin;box-shadow:0 0 5vmin #000;touch-action:pan-y}
+#panel h2{font-family:'Bungee','Impact',sans-serif;font-weight:400;margin:0 0 1.6vmin;font-size:4.2vmin;color:var(--acc);letter-spacing:.2vmin}
+#panel h3{margin:1.6vmin 0 .8vmin;font-size:3vmin;color:#ffd9a8}
+.mbtn{display:block;width:100%;margin:1vmin 0;padding:1.5vmin 2.4vmin;font-size:3.2vmin;font-weight:700;border-radius:1.4vmin;background:linear-gradient(180deg,#3b2a1c,#261a11);border:1px solid var(--ln);text-align:left}
+.mbtn:hover,.mbtn:active{background:linear-gradient(180deg,#a8561f,#6e3512)}
+.mbtn.pri{background:linear-gradient(180deg,#e0782a,#a24a14);border-color:#ffc58a;text-align:center}
+.mbtn.dis{opacity:.45;pointer-events:none}
+.mbtn small{display:block;font-size:2.2vmin;font-weight:500;opacity:.8}
+.row{display:flex;gap:1.2vmin;align-items:center;flex-wrap:wrap;margin:.8vmin 0}
+.row>label{font-size:2.8vmin;min-width:20vmin}
+.seg{display:flex;gap:.6vmin;flex-wrap:wrap}.seg button{padding:.9vmin 1.8vmin;border-radius:1.2vmin;background:#2b2118;border:1px solid rgba(255,255,255,.18);font-size:2.6vmin;font-weight:600}
+.seg button.sel{background:var(--acc);color:#1b0f04;border-color:#fff}
+.tabs{display:flex;gap:.8vmin;margin-bottom:1.4vmin;flex-wrap:wrap}.tabs button{padding:1vmin 2vmin;border-radius:1.2vmin;background:#2b2118;font-size:2.8vmin;font-weight:700;border:1px solid rgba(255,255,255,.18)}
+.tabs button.sel{background:var(--acc);color:#1b0f04}
+.card{display:flex;align-items:center;gap:1.6vmin;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:1.4vmin;padding:1.2vmin 1.6vmin;margin:.8vmin 0}
+.card>div:first-child{flex:1;font-size:2.6vmin;line-height:1.15}.card small{display:block;font-size:2.1vmin;opacity:.75}
+.card button{padding:1vmin 2vmin;border-radius:1.2vmin;background:linear-gradient(180deg,#e0782a,#a24a14);font-weight:700;font-size:2.6vmin;border:1px solid #ffc58a;white-space:nowrap}
+.card button:disabled{opacity:.4;background:#444}
+.tb{display:inline-block;margin-left:.8vmin;padding:.1vmin 1vmin;border-radius:1vmin;font-size:2vmin;font-weight:700;color:#1b140a}.tb.miss{background:#5a2a24;color:#ffb0a0}
+.pips{display:inline-flex;gap:.4vmin;margin-left:.8vmin}.pips b{width:1.4vmin;height:1.4vmin;border-radius:50%;background:#444}.pips b.f{background:var(--acc)}
+.sw{display:flex;gap:1vmin;flex-wrap:wrap}.sw i{width:5vmin;height:5vmin;border-radius:50%;border:.4vmin solid #fff6;cursor:pointer}.sw i.sel{border-color:#fff;box-shadow:0 0 0 .4vmin var(--acc)}
+.title{font-family:'Bungee','Impact',sans-serif;font-size:11vmin;line-height:.95;color:#ffb35c;text-shadow:0 .6vmin 0 #7a2f0e,0 0 4vmin #ff7a1a88;margin:0;text-align:center}
+.sub{text-align:center;font-size:3vmin;opacity:.9;margin:1vmin 0 2vmin}
+.kv{font-size:2.5vmin;line-height:1.35}.kv b{color:var(--acc)}
+.menuCol{width:56vmin}
+#loading{position:absolute;inset:0;background:#120d09;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vmin}
+#loadBar{width:50vmin;height:2vmin;border:1px solid var(--ln);border-radius:1vmin;overflow:hidden}#loadBar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+#loadTxt{font-size:2.8vmin;opacity:.85}
+#portrait{position:absolute;inset:0;background:#120d09;z-index:40;display:none;align-items:center;justify-content:center;text-align:center;font-size:5vmin;padding:8vmin;flex-direction:column;gap:3vmin}
+@media (orientation:portrait) and (max-width:700px){#portrait{display:flex}}
+#bigmapBox{position:relative}#bigmap{width:min(72vh,80vw);height:min(72vh,80vw);border:1px solid var(--ln);border-radius:1vmin;background:#111}
+.kbd{display:inline-block;padding:0 1vmin;border:1px solid #fff6;border-radius:.8vmin;background:#222;font-weight:700}
+</style>
+</head>
+<body>
+<div id="game" class="mode-drive">
+  <canvas id="gl"></canvas>
+  <div id="look"></div>
+  <div id="night"></div>
+  <div id="hud">
+    <div id="vitals">
+      <div class="vb hp"><span>❤</span><div><i id="vHp"></i></div></div>
+      <div class="vb food"><span>🍖</span><div><i id="vFood"></i></div></div>
+      <div class="vb water"><span>💧</span><div><i id="vWater"></i></div></div>
+      <div class="vb sta"><span>⚡</span><div><i id="vSta"></i></div></div>
+    </div>
+    <div id="obj"><div id="objT"></div><div id="objD"><span id="wp">➤</span> <span id="objDist"></span></div></div>
+    <div id="tr"><canvas id="mini" width="220" height="220"></canvas><div id="clock"></div><div id="scrapTxt"></div><div id="ammoTxt"></div></div>
+    <div id="speedo" class="drvOnly"><div id="spd">0</div><div id="spdU">km/h</div>
+      <div id="gaugeRow"><div class="gb fuel"><i id="gFuel"></i></div><div class="gb car"><i id="gCar"></i></div></div>
+      <div id="gaugeLbl"><span id="lblFuel"></span><span id="lblCar"></span></div></div>
+    <div id="dot"></div>
+    <div id="toasts"></div>
+    <div id="hint" class="hidden"></div>
+    <div id="dmg"></div>
+  </div>
+  <div id="touch">
+    <div id="wheelBox" class="drv"><div id="wheel"></div></div>
+    <div id="arrows" class="drv hidden"><button class="cb" id="bL">◀</button><button class="cb" id="bR">▶</button></div>
+    <div id="pedals" class="drv"><button class="cb" id="bBrake">FREN<br>GERİ</button><button class="cb" id="bGas">GAZ</button></div>
+    <button class="cb drv" id="bHand">EL<br>FRENİ</button>
+    <div id="stick" class="ft"><div id="stickKnob"></div></div>
+    <div id="ftBtns" class="ft"><button class="cb" id="bFire">ATEŞ</button><button class="cb" id="bJump">▲</button><button class="cb" id="bRun">KOŞ</button></div>
+    <button class="cb hidden" id="bAct">E</button>
+    <button class="cb hidden" id="bExit">İN</button>
+    <div id="topBtns">
+      <button class="cb" id="bCam">📷</button><button class="cb drv" id="bLight">💡</button><button class="cb drv" id="bHorn">📯</button>
+      <button class="cb" id="bRadio">📻</button><button class="cb" id="bCar">🔧</button><button class="cb" id="bInv">🎒</button><button class="cb" id="bMap">🗺</button><button class="cb" id="bPause">⏸</button>
+    </div>
+  </div>
+  <div id="modal" class="hidden"><div id="panel"></div></div>
+  <div id="loading"><div class="title">PASLI YOL</div><div id="loadTxt">Yükleniyor…</div><div id="loadBar"><i id="loadFill"></i></div></div>
+  <div id="portrait"><div style="font-size:12vmin">⟳</div><div>Lütfen telefonu yan çevir<br><small style="font-size:3.6vmin;opacity:.7">Please rotate your phone</small></div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/util.js"></script>
+<script src="js/world.js"></script>
+<script src="js/models.js"></script>
+<script src="js/parts.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
